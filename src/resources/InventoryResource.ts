@@ -200,10 +200,13 @@ export class InventoryEntitiesResource extends BaseResource {
    *
    * Pages by `start_id` (the lowest entity id to include; entities come back in id order).
    * `getNextPage()` and `for await...of` follow the API's `next_page` link, re-sending any filters,
-   * and `page.start` is the `start_id` used.
+   * and `page.start` is the `start_id` used. Paging stops when there is no `next_page` or a page
+   * comes back with fewer than `item_count` entities.
+   *
+   * The API no longer returns a total, so `page.total` is always `0`. To count entities,
+   * iterate with `for await...of` and count the rows.
    *
    * @param options.start_id - Lowest entity id to include. Default: 0 (no minimum)
-   * @param options.start_index - Deprecated: index paging (1-based). Only used when passed without `start_id`
    * @param options.item_count - Number of items to retrieve. Default: 50, Max: 200
    * @param options.filters - Filters to apply; several values for one type match any of them
    * @example
@@ -249,14 +252,9 @@ export class InventoryEntitiesResource extends BaseResource {
   ): Promise<Page<InventoryEntityTypeMap[T]>> {
     const { params: filterParams, body } = buildFilterRequest(options.entityType, options);
     const path = `/inventory/${options.uid}/${options.entityType}/${options.assignType}`;
-    // The API asks callers to page by start_id; start_index is kept only when explicitly passed.
-    const byIndex = options.start_index != null && options.start_id == null;
+    const itemCount = options.item_count ?? 50;
     const makeRequest = async (start: number): Promise<Page<InventoryEntityTypeMap[T]>> => {
-      const params: QueryParams = {
-        ...(byIndex ? { start_index: start } : { start_id: start }),
-        item_count: options.item_count ?? 50,
-        ...filterParams,
-      };
+      const params: QueryParams = { start_id: start, item_count: itemCount, ...filterParams };
 
       const response = body
         ? await this.http.post<Record<string, unknown>>(path, body, { params })
@@ -269,30 +267,21 @@ export class InventoryEntitiesResource extends BaseResource {
       ) as InventoryEntityTypeMap[T][];
       const attrs = (entities?.attributes || {}) as Record<string, unknown>;
 
-      if (byIndex) {
-        return this.createPage({
-          data,
-          attributes: attrs,
-          defaultStart: 1,
-          fetcher: makeRequest,
-          pageDelay: options.pageDelay,
-        });
-      }
-
+      // next_page carries only start_id/item_count; filters are re-sent by makeRequest.
       const next = attrs.next_page
         ? new URL(String(attrs.next_page)).searchParams.get('start_id')
         : null;
       return this.createPage({
         data,
-        attributes: { ...attrs, start: start },
+        attributes: { ...attrs, start },
         defaultStart: start,
         fetcher: () => makeRequest(Number(next)),
         pageDelay: options.pageDelay,
-        hasMore: next !== null,
+        hasMore: next !== null && data.length >= itemCount,
       });
     };
 
-    return makeRequest(byIndex ? options.start_index! : (options.start_id ?? 0));
+    return makeRequest(options.start_id ?? 0);
   }
 
   /**

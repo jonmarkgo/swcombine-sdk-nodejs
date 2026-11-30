@@ -212,7 +212,6 @@ describe('Inventory Resource Integration Tests', () => {
       uid: TEST_CONFIG.characterUid,
       entityType: 'ships',
       assignType: 'owner',
-      start_index: 1,
       item_count: 10,
     });
     saveResponse('inventory-entities-ships-paginated', response);
@@ -234,6 +233,7 @@ describe('Inventory Resource Integration Tests', () => {
       item_count: 200,
     };
     const all = await client.inventory.entities.list(base);
+    const allCount = await count(undefined);
     const types = [
       ...new Set(all.data.map((s) => s.value.type?.attributes.uid).filter((t) => t !== undefined)),
     ];
@@ -243,7 +243,16 @@ describe('Inventory Resource Integration Tests', () => {
     }
     const count = async (
       filters: Parameters<typeof client.inventory.entities.list>[0]['filters']
-    ) => (await client.inventory.entities.list({ ...base, item_count: 1, filters })).total;
+    ) => {
+      // The API no longer returns a total: count rows across pages.
+      let page = await client.inventory.entities.list({ ...base, filters });
+      let n = page.data.length;
+      while (page.hasMore) {
+        page = await page.getNextPage();
+        n += page.data.length;
+      }
+      return n;
+    };
 
     // Several values for one type match any of them.
     const [a, b, either] = [
@@ -256,7 +265,7 @@ describe('Inventory Resource Integration Tests', () => {
     // container None is sent as 0:0; None and not-None partition the inventory.
     const none = await count([{ type: 'container', value: null }]);
     const notNone = await count([{ type: 'container', value: null, inclusion: 'excludes' }]);
-    expect(none + notNone).toBe(all.total);
-    expect(none).toBeLessThan(all.total);
+    expect(none + notNone).toBe(allCount);
+    expect(none).toBeLessThan(allCount);
   });
 });

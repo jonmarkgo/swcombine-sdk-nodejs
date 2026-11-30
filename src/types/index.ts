@@ -2653,11 +2653,6 @@ export interface ListInventoryEntitiesOptions<T extends InventoryEntityType = In
   assignType: InventoryAssignType;
   /** Lowest entity id to include. Entities are listed in id order. Default: 0 (no minimum) */
   start_id?: number;
-  /**
-   * @deprecated Use `start_id` (the API asks callers to page by id). Starting position (1-based).
-   * Only used when passed without `start_id`.
-   */
-  start_index?: number;
   /** Number of items to retrieve. Default: 50, Max: 200 */
   item_count?: number;
   /** Milliseconds to wait before fetching each subsequent page. Helps avoid rate limits during auto-pagination. */

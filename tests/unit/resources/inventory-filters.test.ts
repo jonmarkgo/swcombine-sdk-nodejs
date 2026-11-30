@@ -7,7 +7,7 @@ import type { ListInventoryEntitiesOptions } from '../../../src/types/index.js';
 
 function setup() {
   const http = createMockHttpClient();
-  const empty = { entities: { attributes: { start: 1, total: 0, count: 0 }, entity: [] } };
+  const empty = { entities: { attributes: { count: 0 }, entity: [] } };
   http.get.mockResolvedValue(empty);
   http.post.mockResolvedValue(empty);
   const inventory = new InventoryResource(http as unknown as HttpClient);
@@ -78,9 +78,6 @@ describe('inventory.entities.list() filters', () => {
     http.post.mockResolvedValue({
       entities: {
         attributes: {
-          start: 1,
-          start_id: 0,
-          total: 4,
           count: 2,
           next_page:
             'https://www.swcombine.com/ws/v2.0/inventory/1:1/ships/owner/?start_id=1003&item_count=2',
@@ -111,9 +108,6 @@ describe('inventory.entities.list() filters', () => {
       .mockResolvedValueOnce({
         entities: {
           attributes: {
-            start: 1,
-            start_id: 0,
-            total: 2,
             count: 1,
             next_page:
               'https://www.swcombine.com/ws/v2.0/inventory/1:1/ships/owner/?start_id=1002&item_count=1',
@@ -123,7 +117,7 @@ describe('inventory.entities.list() filters', () => {
       })
       .mockResolvedValueOnce({
         entities: {
-          attributes: { start: 1, start_id: 1002, total: 2, count: 1 },
+          attributes: { count: 1 },
           entity: [ship('2:1002')],
         },
       });
@@ -138,15 +132,21 @@ describe('inventory.entities.list() filters', () => {
     ]);
   });
 
-  it('still pages by index when only the deprecated start_index is passed', async () => {
-    const { http, list, sentParams } = setup();
+  it('stops paging on a short page even when next_page is present', async () => {
+    const { http, list } = setup();
     http.get.mockResolvedValue({
-      entities: { attributes: { start: 1, total: 4, count: 2 }, entity: [{}, {}] },
+      entities: {
+        attributes: {
+          count: 1,
+          next_page:
+            'https://www.swcombine.com/ws/v2.0/inventory/1:1/ships/owner/?start_id=9&item_count=2',
+        },
+        entity: [{}],
+      },
     });
-    const page = await list({ start_index: 1, item_count: 2 });
-    await page.getNextPage();
-    expect(sentParams()).toEqual({ start_index: 1, item_count: 2 });
-    expect(http.get.mock.calls[1][1].params).toEqual({ start_index: 3, item_count: 2 });
+    const page = await list({ item_count: 2 });
+    expect(page.hasMore).toBe(false);
+    expect(page.total).toBe(0);
   });
 
   it('defaults legacy filter_inclusion to includes (the API 400s without it)', async () => {

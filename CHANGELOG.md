@@ -1,5 +1,19 @@
 # Changelog
 
+## 3.12.0
+
+### Removed
+
+- `start_index` option on `inventory.entities.list()`. The API removes index paging from this
+  endpoint on Y28 D34 and answers `start_index` with a `400`. Page with `start_id` instead.
+
+### Changed
+
+- `inventory.entities.list()` stops paging when a page has fewer than `item_count` entities, as
+  well as when there is no `next_page`, saving the final empty request.
+- `inventory.entities.list()` pages always have `total: 0`: the API no longer returns a total.
+  Count rows by iterating with `for await...of`.
+
 ## 3.11.0
 
 ### Changed

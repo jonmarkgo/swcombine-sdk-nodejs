@@ -27,7 +27,7 @@ export abstract class BaseResource {
       case 'PUT':
         return this.http.put<T>(path, data);
       case 'DELETE':
-        return this.http.delete<T>(path);
+        return data === undefined ? this.http.delete<T>(path) : this.http.delete<T>(path, { data });
       default:
         throw new Error(`Unsupported HTTP method: ${method}`);
     }

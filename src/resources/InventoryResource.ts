@@ -72,6 +72,15 @@ const FILTER_NOT_FOR: Partial<Record<InventoryFilterType, readonly InventoryEnti
   working: ['planets', 'materials'],
 };
 
+/** The batch inventory endpoints take 1 to 100 uids. */
+function assertBatchUids(method: string, uids: string[]): void {
+  if (uids.length < 1 || uids.length > 100) {
+    throw new SWCError(`${method}() needs between 1 and 100 uids, got ${uids.length}.`, {
+      type: 'validation',
+    });
+  }
+}
+
 function assertFilterApplies(type: InventoryFilterType, entityType: InventoryEntityType): void {
   const only = FILTER_ONLY_FOR[type];
   if ((only && !only.includes(entityType)) || FILTER_NOT_FOR[type]?.includes(entityType)) {
@@ -375,12 +384,7 @@ export class InventoryEntitiesResource extends BaseResource {
     new_value: string;
     reason?: string;
   }): Promise<InventoryPropertyResult> {
-    if (options.uids.length < 1 || options.uids.length > 100) {
-      throw new SWCError(
-        `updateProperties() needs between 1 and 100 uids, got ${options.uids.length}.`,
-        { type: 'validation' }
-      );
-    }
+    assertBatchUids('updateProperties', options.uids);
 
     const data: Record<string, string | string[]> = {
       uids: options.uids,
@@ -395,6 +399,50 @@ export class InventoryEntitiesResource extends BaseResource {
       `/inventory/entities/${options.property}/`,
       data
     );
+  }
+
+  /**
+   * Apply tags to up to 100 entities in one request
+   *
+   * The API rejects the request as a whole if the client or the character lacks the
+   * permission for any of the entities. Otherwise, entities the tags could not be applied
+   * to are listed under `data.failed`, with the reason.
+   *
+   * @param options.uids - UIDs of the entities to tag (1 to 100). Entity types may be mixed
+   * @param options.tags - Names of the tags to apply. A tag the owner does not have yet is created
+   * @example
+   * const result = await client.inventory.entities.addTags({
+   *   uids: ['2:1001', '3:2001'],
+   *   tags: ['Fleet', 'Patrol'],
+   * });
+   * console.log(result.data.failed.entity);
+   */
+  async addTags(options: { uids: string[]; tags: string[] }): Promise<InventoryPropertyResult> {
+    assertBatchUids('addTags', options.uids);
+    return this.request<InventoryPropertyResult>('PUT', '/inventory/entities/tags/', {
+      uids: options.uids,
+      tags: options.tags,
+    });
+  }
+
+  /**
+   * Remove tags from up to 100 entities in one request
+   *
+   * **Leaving out `tags` removes every tag** from the given entities. An empty `tags`
+   * array is rejected by the API rather than removing every tag.
+   *
+   * @param options.uids - UIDs of the entities to untag (1 to 100). Entity types may be mixed
+   * @param options.tags - Names of the tags to remove. Omit to remove all tags
+   * @example
+   * await client.inventory.entities.removeTags({ uids: ['2:1001', '2:1002'], tags: ['Fleet'] });
+   */
+  async removeTags(options: { uids: string[]; tags?: string[] }): Promise<InventoryPropertyResult> {
+    assertBatchUids('removeTags', options.uids);
+    const data: Record<string, string[]> = { uids: options.uids };
+    if (options.tags !== undefined) {
+      data.tags = options.tags;
+    }
+    return this.request<InventoryPropertyResult>('DELETE', '/inventory/entities/tags/', data);
   }
 
   /**

@@ -1335,7 +1335,7 @@ export type InventoryEntityProperty =
   | 'crewlist-clear';
 
 /**
- * Result of `inventory.entities.updateProperty()` and `updateProperties()`.
+ * Result of `inventory.entities.updateProperty()`, `updateProperties()`, `addTags()` and `removeTags()`.
  * Entities the change could not be applied to are listed under `data.failed`, with the reason.
  */
 export interface InventoryPropertyResult {

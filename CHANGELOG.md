@@ -1,5 +1,14 @@
 # Changelog
 
+## 3.13.0
+
+### Added
+
+- `inventory.entities.addTags({ uids, tags })` and `removeTags({ uids, tags? })`: apply or remove
+  tags on up to 100 entities in one request (`PUT` / `DELETE /inventory/entities/tags/`). Leaving
+  out `tags` in `removeTags()` removes every tag. Entities that could not be changed are listed
+  under `data.failed`.
+
 ## 3.12.0
 
 ### Removed

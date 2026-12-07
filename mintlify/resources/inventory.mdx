@@ -56,6 +56,29 @@ Add tag to entity
   The uid parameter.
 </ParamField>
 
+### inventory.entities.addTags()
+
+Apply tags to up to 100 entities in one request
+The API rejects the request as a whole if the client or the character lacks the
+permission for any of the entities. Otherwise, entities the tags could not be applied
+to are listed under `data.failed`, with the reason.
+
+<ParamField path="tags" type="string[]" required>
+  Names of the tags to apply. A tag the owner does not have yet is created
+</ParamField>
+
+<ParamField path="uids" type="string[]" required>
+  UIDs of the entities to tag (1 to 100). Entity types may be mixed
+</ParamField>
+
+```typescript
+const result = await client.inventory.entities.addTags({
+  uids: ['2:1001', '3:2001'],
+  tags: ['Fleet', 'Patrol'],
+});
+console.log(result.data.failed.entity);
+```
+
 ### inventory.entities.get()
 
 Get a specific inventory entity by type and UID.
@@ -200,6 +223,24 @@ Remove tag from entity
 <ParamField path="uid" type="string" required>
   The uid parameter.
 </ParamField>
+
+### inventory.entities.removeTags()
+
+Remove tags from up to 100 entities in one request
+**Leaving out `tags` removes every tag** from the given entities. An empty `tags`
+array is rejected by the API rather than removing every tag.
+
+<ParamField path="tags" type="string[]">
+  Names of the tags to remove. Omit to remove all tags
+</ParamField>
+
+<ParamField path="uids" type="string[]" required>
+  UIDs of the entities to untag (1 to 100). Entity types may be mixed
+</ParamField>
+
+```typescript
+await client.inventory.entities.removeTags({ uids: ['2:1001', '2:1002'], tags: ['Fleet'] });
+```
 
 ### inventory.entities.updateProperties()
 

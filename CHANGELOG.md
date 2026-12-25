@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.13.2
+
+### Security
+
+- Docs tooling now runs on a patched minimatch, clearing the last 4 moderate `npm audit` findings
+  (GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4). The full audit, dev dependencies included, reports no
+  vulnerabilities. No changes to the SDK itself.
+
 ## 3.13.1
 
 ### Security

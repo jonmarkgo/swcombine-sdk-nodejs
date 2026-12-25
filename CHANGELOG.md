@@ -1,5 +1,16 @@
 # Changelog
 
+## 3.13.1
+
+### Security
+
+- Requires `axios` `^1.22.0` (was `^1.20.0`). axios before 1.22.0 has a moderate-severity advisory
+  (GHSA-26pv-57r2-4g6r: `allowAbsoluteUrls` bypass with a slash-only `baseURL`).
+  `npm audit --omit=dev` reports no vulnerabilities.
+- Updates vulnerable dev dependencies (cross-spawn, minimatch).
+- Docs are now generated on Node 24 instead of Node 20, which is end-of-life, and CI always uses
+  the latest Node 24 patch release.
+
 ## 3.13.0
 
 ### Added
